@@ -1,0 +1,6 @@
+.env*
+*.key
+.vercel/
+node_modules/
+.frontend_build_state.json
+__pycache__/
