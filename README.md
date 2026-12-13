@@ -1,4 +1,10 @@
+<img src="web/mark.svg" width="64" alt="Guardian Vault">
+
 # Guardian Vault
+
+[Try recovery](https://guardian-vault-onyx.vercel.app/#replay) · [Watch the GnoVM recording](https://guardian-vault-onyx.vercel.app/demo.mp4) · [Activation request](https://github.com/gnolang/gno/issues/6628)
+
+![Guardian Vault](docs/screenshots/home.png)
 
 **Recover a vault without sharing a seed phrase.**
 
@@ -7,6 +13,84 @@ Two friends can help you replace a lost key. Neither can withdraw on your behalf
 [Onyx upload](https://rpc.onyx.testnets.gno.land/block_results?height=1838333) · [Testnet faucet](https://faucet.gno.land/) · [Gno setup](https://docs.gno.land/builders/getting-started/)
 
 **Onyx status:** the upload succeeded at block 1838333. The realm is awaiting network approval. The test trace is from GnoVM, not public transfers. The short delay is for demonstrations. Do not use real funds.
+
+## Walk through the vault
+
+These are desktop captures from the public site. **Try recovery** steps through a recorded GnoVM test. It never asks for keys or sends transactions. **Find a vault** is a separate read-only Onyx lookup. The live signing surface is gnoweb after approval.
+
+### A lost key
+
+The owner deposited 1.25 test GNOT before losing access. The vault requires two independent votes.
+
+![A lost key](docs/screenshots/0.png)
+
+### Propose a replacement
+
+One guardian votes for a fresh address. This is a proposal, not authority to withdraw.
+
+![Propose a replacement](docs/screenshots/1.png)
+
+### Exercise the veto
+
+The second vote starts a 30-block delay. **Cancel as owner** shows how to stop an unwanted transfer.
+
+![Exercise the veto](docs/screenshots/2.png)
+
+### Discard both signatures
+
+Cancellation clears the nominee and increments the round. The existing balance stays put.
+
+![Discard both signatures](docs/screenshots/3.png)
+
+### Start again
+
+One guardian signs for the replacement in the new round. Votes from the cancelled round no longer count.
+
+![Start again](docs/screenshots/4.png)
+
+### Lock the votes
+
+Both guardians agree on one nominee. The contract records the first permitted claim height and stops accepting changes.
+
+![Lock the votes](docs/screenshots/5.png)
+
+### Check the countdown
+
+The test clock advances 15 blocks. The owner can still veto, but the replacement cannot claim yet.
+
+![Check the countdown](docs/screenshots/6.png)
+
+### Prove control
+
+At block 130, only the nominated address can sign the claim. A guardian cannot finish on its behalf.
+
+![Prove control](docs/screenshots/7.png)
+
+### Check the new owner
+
+The owner changes before the funds move. Compare the owner field with the earlier nominee and check the balance.
+
+![Check the new owner](docs/screenshots/8.png)
+
+### Withdraw
+
+The replacement key withdraws the full deposit. The bank check in the file test verifies the recipient received it.
+
+![Withdraw](docs/screenshots/9.png)
+
+### Check Onyx independently
+
+Choose **Use project address** to query the network. A pending package is different from an empty vault or an unreachable node.
+
+![Check Onyx independently](docs/screenshots/lookup.png)
+
+## How it works
+
+`realm/vault.gno` holds ownership, balances, votes and heights. `Render` produces a status page for gnoweb. `Snapshot` exports the same state as a compact record. `web/api/vault.js` checks the activation queue and reads the rendered vault from Onyx. No server key is used. Network outages are reported separately from a missing vault.
+
+`web/run.json` contains the Snapshot lines printed by `realm/recovery_filetest.gno`. The web player advances through those records without inventing block times. The recorded test uses two guardians, not the maximum ten.
+
+Serve the static replay with `python3 -m http.server 8080 --directory web`. Open `http://localhost:8080`. Use Vercel with `web` as the root directory for the serverless lookup. With Playwright and Chromium installed, `python3 tests/readme_shots.py` captures the public walkthrough. The interface uses Geist under the [SIL Open Font License](web/LICENSE.txt).
 
 ## Run the realm
 
