@@ -1,0 +1,23 @@
+const ink='#303032',sky='#66c5ff',blue='#00a6ff',sun='#ffce6b',red='#ff501d',sand='#f4f1ea',peach='#ff9577';
+const line=(d,c=ink,w=5)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+const shape=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const face=(x,y,happy=false)=>`<g transform="translate(${x} ${y})">${happy?line('M-16 0q4-8 8 0M8 0q4-8 8 0',ink,3):line('M-10-3v6M10-3v6',ink,6)}${line('M-5 8q5 6 10 0',ink,2.7)}${dot(-19,7,3,'#ffffff45')+dot(19,7,3,'#ffffff45')}</g>`;
+const feet=line('M39 68Q39 87 28 91M62 65Q61 87 72 88')+line('M28 90L24 96M72 88L79 92',sun,6);
+const icons={
+ shield:feet+line('M20 45Q8 56 5 66M81 47Q96 44 96 30')+shape('M50 4C60 4 64 14 84 14Q93 14 92 25Q89 67 54 83Q50 85 46 83Q11 67 8 25Q7 14 16 14C36 14 40 4 50 4',sky)+shape('M50 15Q64 24 80 24Q77 57 50 72Q23 57 20 24Q36 24 50 15',blue)+face(50,39),
+ post:feet+line('M20 46Q8 54 4 40M85 54L96 65')+'<rect x="9" y="18" width="82" height="58" rx="13" fill="#ffb331"/>'+shape('M10 26L44 48Q50 52 56 48L90 26V66Q90 77 78 77H22Q10 77 10 66Z',sun)+face(50,53,true),
+ spark:feet+line('M23 51L6 63M73 45Q92 47 93 32')+shape('M35 21Q49-13 65 21Q103 11 83 44Q108 73 70 68Q52 99 35 69Q-3 81 16 47Q-7 14 35 21',red)+face(50,42,true),
+ coin:dot(50,55,42,'#ffb32a')+dot(50,48,42,sun)+shape('M11 28Q18 14 32 10L88 65Q81 81 65 87Z','#ffe09a'),
+ key:line('M49 52L88 91M73 75L85 63M60 64L69 55',sun,14)+'<circle cx="32" cy="32" r="23" stroke="#ffbe49" stroke-width="16" fill="none"/>',
+ heart:shape('M50 90Q-11 45 9 21Q26 2 50 23Q75 2 92 23Q111 46 50 90',red)+dot(77,32,6,'#ff7b55'),
+ badge:dot(50,50,48,sand)+line('M27 48L43 65L74 32',blue,14),
+ mail:shape('M7 39Q-2 33 12 28L87 7Q97 5 94 18L64 91Q58 99 52 88L41 58L70 30L33 51Z',sky),
+ curl:line('M8 78C25 12 68 3 62 37C56 67 17 26 70 29Q88 30 92 58',blue,10),
+ plus:shape('M50 0Q57 39 100 50Q57 61 50 100Q43 61 0 50Q43 39 50 0',sun),
+ blob:dot(50,50,50,sand),blue:dot(50,50,48,sky),red:dot(50,50,48,red)};
+function icon(k,cls=''){return `<svg aria-hidden="true" class="${cls}" viewBox="0 0 100 100">${icons[k]}</svg>`}
+const left=[['blob',157,55,133],['blob',-66,307,142],['blob',160,232,133],['coin',52,5,71,7],['curl',129,13,70,-24],['key',261,38,77,12],['mail',328,105,46],['heart',282,158,76,8],['shield',-56,60,313,-9],['coin',254,251,78,26],['badge',207,342,80],['mail',300,371,45,-28],['blue',183,393,24],['red',98,404,50],['blue',-23,36,37]];
+const right=[['blob',108,166,135],['blob',181,49,82],['blob',311,279,135],['mail',48,45,56,35],['badge',324,26,64],['curl',172,61,72,148],['key',202,115,89,18],['post',63,127,150,9],['spark',281,91,157,-9],['coin',320,222,70,-13],['shield',207,302,135,12],['heart',112,356,78,-14],['blue',37,357,25],['red',172,344,17],['mail',23,275,54,-140],['blue',368,359,54]];
+function wing(items,side){const stars=[[35,82,18],[201,42,29],[247,12,16],[221,164,34],[121,362,20],[30,411,22],[198,430,33],[273,332,20],[151,89,13],[232,310,15],[277,225,18],[45,213,16],[92,93,12]];return `<svg class="wing ${side}" aria-hidden="true" viewBox="0 0 410 480" preserveAspectRatio="xMidYMid meet">${[...items,...stars.map(([x,y,d],i)=>['plus',x,y,d,i*17])].map(([k,x,y,d,a=0])=>`<g transform="translate(${x} ${y}) scale(${d/100}) rotate(${a} 50 50)">${icons[k]}</g>`).join('')}</svg>`}
+function home(){return `<div class="stage">${wing(left,'left')}${wing(right,'right')}<div class="tiny">${['coin','heart','shield','key'].map(k=>icon(k)).join('')}</div><div class="lead"><h1>Recover your<br>vault together.</h1><p>Lost your key? Friends you trust can help you recover your vault without sharing a seed phrase.</p><div class="actions"><a class="primary" href="#replay">${icon('shield')} Try vault recovery</a><a class="pill" href="demo.mp4"><svg viewBox="0 0 20 20"><path d="M3 3Q3 0 6 2L17 9Q19 10 17 12L6 19Q3 20 3 17Z"/></svg> Watch the video</a></div></div></div><div class="features" id="guide"><h2>How friends help you recover your vault.</h2><div class="shelf">${[['post','Choose your people','Pick trusted friends and decide how many must agree. Only funds you deposit in the vault are covered.'],['spark','Confirm a new key','Guardians vote for the same replacement address. Once enough agree, you have 30 blocks to veto the change.'],['shield','Take back control','Sign with the new key after the wait. The funds stay in your vault until you withdraw them.']].map(([k,title,body])=>`<article class="feature">${icon(k)}<h3>${title}</h3><p>${body}</p></article>`).join('')}</div><a class="primary" href="#onyx">Find a vault on Onyx</a></div>`}
