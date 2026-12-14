@@ -1,5 +1,10 @@
 const $=s=>document.querySelector(s), panel=$('section'), repo='https://github.com/itachi-exe/guardian-vault', realm='https://onyx.testnets.gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault';
-let trace,step=0;
+// Only store validated public addresses and replay position in this tab.
+function loadTab(key){try{return JSON.parse(sessionStorage.getItem('gv:'+key))}catch{return null}}
+function saveTab(key,value){try{if(value===null)sessionStorage.removeItem('gv:'+key);else sessionStorage.setItem('gv:'+key,JSON.stringify(value))}catch{ /* Keep the in-memory state when storage is disabled. */ }}
+let trace,step=loadTab('step'),draft=loadTab('draft'),nextAt=0;
+if(!Number.isInteger(step)||step<0||step>9)step=0;
+if(!Array.isArray(draft?.values)||draft.values.length<2||draft.values.length>10||!Number.isInteger(draft.k)||draft.k<2||draft.k>draft.values.length||draft.values.some(v=>typeof v!=='string'||(v&&addressError(v))))draft=null;
 const story=[
  ['Recover a lost key','Guardian A proposes a replacement address. The second guardian must confirm it before the countdown begins.','Vote as Guardian A'],
  ['One vote is not enough','The first guardian proposes a replacement address. The second checks it with the owner before voting.','Vote as Guardian B'],
@@ -19,7 +24,11 @@ function show(){
  <div class="hero">${icon(step>=8?'spark':yes===2?'post':'shield','friend')}<div class="label">Demo balance</div><div class="money">${(Number(balance)/1e6).toFixed(2)} <span>GNOT</span></div><button class="copy" title="${owner}" aria-label="Copy owner address"><span class="muted">Owner</span> ${short(owner)} <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H4Q2 3 2 5V15H5"/></svg></button></div>
  <div class="columns"><div class="card"><div class="row"><h2>Guardians</h2><small>${yes} of ${k} approved</small></div>${votes.map((v,i)=>{const [a,b]=v.split(':');return `<div class="person"><span class="avatar">${icon(i?'spark':'post')}</span><div>Guardian ${i?'B':'A'}<small title="${a}">${short(a)}</small></div><span class="status ${b?'yes':''}">${b?'✓ Approved':yes?'Waiting':'No vote'}</span></div>`}).join('')}<div class="row meta"><span>Round ${round}</span><span>Block ${h}</span></div></div>
  <div class="card journey"><div class="row"><small>Demo · ${step+1} / 10</small><small>${left>0?left+' blocks left':step===7?'Ready to claim':nominee?short(nominee):'30-block delay'}</small></div><div class="progress">${story.map((_,i)=>`<i class="${i<=step?'now':''}"></i>`).join('')}</div><div aria-live="polite"><h2>${heading}</h2><p>${text}</p></div><div class="actions">${step?'<button id="back" aria-label="Previous step">←</button>':''}<button id="next" class="primary">${button}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12H21M14 5L21 12 14 19"/></svg></button></div></div></div>`;
- const move=i=>{step=i;show();$('#next').focus({preventScroll:true});$('#next').scrollIntoView({block:'nearest'})};$('#next').onclick=()=>move((step+1)%10);if(step)$('#back').onclick=()=>move(step-1);$('.reset').onclick=()=>move(0);$('.copy').onclick=async e=>{const el=e.currentTarget;try{await navigator.clipboard.writeText(owner);el.textContent='Owner address copied'}catch{el.textContent=owner;el.style.overflowWrap='anywhere'}};
+ const move=i=>{step=i;saveTab('step',step);show();$('#next').focus({preventScroll:true});$('#next').scrollIntoView({block:'nearest'})};const next=$('#next');
+ const remaining=nextAt-performance.now();
+ if(remaining>0){next.setAttribute('aria-disabled','true');setTimeout(()=>next.removeAttribute('aria-disabled'),Math.ceil(remaining))}
+ next.onclick=()=>{if(performance.now()<nextAt)return;nextAt=performance.now()+500;move((step+1)%story.length)};
+ if(step)$('#back').onclick=()=>move(step-1);$('.reset').onclick=()=>move(0);$('.copy').onclick=async e=>{const el=e.currentTarget;try{await navigator.clipboard.writeText(owner);el.textContent='Owner address copied'}catch{el.textContent=owner;el.style.overflowWrap='anywhere'}};
 }
 async function route(){
  landingEvents?.abort();const mode=location.hash.slice(1);$('main').className='';scrollTo(0,0);$('#demo').toggleAttribute('aria-current',mode==='replay');$('#live').toggleAttribute('aria-current',mode==='onyx');
@@ -39,7 +48,18 @@ async function lookup(e){e.preventDefault();const result=$('#result'),id=$('#add
 const lines=d.page.replace(/[*#`]/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
 for(const line of lines.slice(1)){
  const row=document.createElement('div');row.className='ledger';
- const compact=line.replace(/g1[a-z0-9]{38}/g,short);row.textContent=compact;row.title=line;
+ for(const part of line.split(/(g1[a-z0-9]{38})/g)){
+  if(!part)continue;
+  if(addressError(part)){row.append(part);continue}
+  const wrap=document.createElement('div'),code=document.createElement('code'),copy=document.createElement('button');
+  wrap.className='publicAddress';code.textContent=part;copy.type='button';copy.textContent='Copy';copy.setAttribute('aria-label','Copy address ending in '+part.slice(-6));
+  copy.onclick=async()=>{
+   try{await navigator.clipboard.writeText(part);copy.textContent='Copied'}
+   catch{const selection=getSelection();selection.selectAllChildren(code);copy.textContent='Selected'}
+   setTimeout(()=>copy.textContent='Copy',1800)
+  };
+  wrap.append(code,copy);row.append(wrap);
+ }
  if(line.startsWith('Balance:'))row.textContent='Balance: '+Number(line.split(' ')[1])/1e6+' GNOT';
  result.append(row)
 }}
@@ -65,20 +85,25 @@ function invalid(field,message){field.setAttribute('aria-invalid','true');$('#pr
 function clearError(){panel.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));$('#problem').textContent=''}
 function setup(){
  $('main').className='lookup';
- panel.innerHTML=`<div class="card setup"><small>Onyx testnet</small><h1>Create a vault</h1><p>Choose 2 to 10 people you trust. Their public addresses will be visible on Onyx. Never enter private keys or seed phrases.</p><form novalidate><div id="people"></div><button type="button" id="add">+ Add guardian</button><label for="threshold">Votes needed to recover</label><select id="threshold"></select><p id="policy"></p><div id="problem" role="alert"></div><button class="primary">Review setup</button></form><div id="review" hidden></div></div>`;
+ panel.innerHTML=`<div class="card setup"><small>Onyx testnet</small><h1>Create a vault</h1><p>Choose 2 to 10 people you trust. Their public addresses will be visible on Onyx. Never enter private keys or seed phrases.</p><form novalidate><div id="people"></div><button type="button" id="add">+ Add guardian</button><label for="threshold">Votes needed to recover</label><select id="threshold"></select><p id="policy"></p><div id="problem" role="alert"></div><button class="primary">Review setup</button><button type="button" id="clearDraft">Clear draft</button></form><div id="review" hidden></div></div>`;
  const people=$('#people'),votes=$('#threshold'),form=$('form');
  function policy(){const n=people.children.length;$('#policy').textContent=`${votes.value} of ${n} guardians can approve a new key. You have 30 blocks to cancel after approval.`}
- function render(values){
-  const k=Math.min(+votes.value||2,values.length);
+ function remember(){
+  const values=entries().map(v=>addressError(v)?'':v);
+  draft={values,k:Number(votes.value)};
+  const empty=values.length===2&&!values.some(Boolean);
+  saveTab('draft',empty?null:draft);$('#clearDraft').hidden=empty&&!entries().some(Boolean);
+ }
+ function render(values,k=Math.min(+votes.value||2,values.length)){
   people.innerHTML=values.map((_,i)=>`<label for="g${i}">Guardian ${i+1}</label><div class="field"><input id="g${i}" placeholder="g1…" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="problem">${values.length>2?`<button type="button" aria-label="Remove guardian ${i+1}">×</button>`:''}</div>`).join('');
   values.forEach((v,i)=>$('#g'+i).value=v);
   people.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>render(entries().filter((_,j)=>j!==i)));
-  $('#add').hidden=values.length>=10;votes.innerHTML=values.slice(1).map((_,i)=>`<option value="${i+2}">${i+2} of ${values.length}</option>`).join('');votes.value=k;clearError();policy();
+  $('#add').hidden=values.length>=10;votes.innerHTML=values.slice(1).map((_,i)=>`<option value="${i+2}">${i+2} of ${values.length}</option>`).join('');votes.value=k;clearError();policy();remember();
  }
  const fields=()=>Array.from(people.querySelectorAll('input')),entries=()=>fields().map(x=>x.value.trim());
- render(['','']);$('#add').onclick=()=>{render([...entries(),'']);fields().at(-1).focus()};votes.onchange=policy;form.oninput=clearError;
+ render(draft?.values||['',''],draft?.k||2);$('#clearDraft').onclick=()=>{render(['',''],2);fields()[0].focus()};$('#add').onclick=()=>{render([...entries(),'']);fields().at(-1).focus()};votes.onchange=()=>{policy();remember()};form.oninput=()=>{clearError();remember()};
  form.onsubmit=e=>{
-  e.preventDefault();clearError();const list=entries();
+  e.preventDefault();clearError();remember();const list=entries();
   for(const [i,v] of list.entries()){
    const msg=addressError(v)||(list.indexOf(v)!==i?'Each guardian must have a different address.':'');
    if(msg)return invalid(fields()[i],`Guardian ${i+1}: ${msg}`);

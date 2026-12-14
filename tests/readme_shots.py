@@ -18,6 +18,7 @@ with sync_playwright() as pw:
     page.locator('#demo').click()
     page.locator('#next').wait_for()
     for i in range(10):
+        page.locator('#next:not([aria-disabled])').wait_for()
         snap(i)
         page.locator('#next').click()
     page.locator('#live').click()
