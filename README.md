@@ -211,3 +211,7 @@ A guardian may switch nominees before quorum. An uncooperative guardian cannot r
 - [ ] Independently audit the final contract and timing policy, resolve findings and rehearse the reviewed build before any mainnet decision.
 
 [Security review packet](docs/REVIEW.md) · [Verification workflow](.github/workflows/verify.yml) · [Geist font license](web/LICENSE.txt)
+
+## License
+
+Guardian Vault’s original code is available under the [MIT License](LICENSE). The bundled Geist font is covered separately by the [SIL Open Font License](web/LICENSE.txt).
