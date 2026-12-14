@@ -12,11 +12,11 @@ Two friends can help you replace a lost key. Neither can withdraw on your behalf
 
 [Onyx upload](https://rpc.onyx.testnets.gno.land/block_results?height=1838333) · [Testnet faucet](https://faucet.gno.land/) · [Gno setup](https://docs.gno.land/builders/getting-started/)
 
-**Onyx status:** the upload succeeded at block 1838333. The realm is awaiting network approval. The test trace is from GnoVM, not public transfers. The short delay is for demonstrations. Do not use real funds.
+**Onyx status:** the upload succeeded at block 1838333. The [live vault](https://onyx.testnets.gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault:g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm) completed a veto, a second vote, a transfer of control and withdrawal. The test trace is from GnoVM, not public transfers. The short delay is for demonstrations. Do not use real funds.
 
 ## Walk through the vault
 
-These are desktop captures from the public site. **Try recovery** steps through a recorded GnoVM test. It never asks for keys or sends transactions. **Find a vault** is a separate read-only Onyx lookup. The live signing surface is gnoweb after approval.
+These are desktop captures from the public site. **Recovery demo** steps through a recorded GnoVM test. It never asks for keys or sends transactions. **Onyx lookup** is a separate read-only Onyx lookup. The live signing surface is gnoweb after approval.
 
 ### A lost key
 
@@ -80,9 +80,31 @@ The replacement key withdraws the full deposit. The bank check in the file test 
 
 ### Check Onyx independently
 
-Choose **Use project address** to query the network. A pending package is different from an empty vault or an unreachable node.
+Choose **View demo vault** to query the network. Below, the replacement key is still waiting for the delay to end.
 
 ![Check Onyx independently](docs/screenshots/lookup.png)
+
+### Onyx withdrawal
+
+After the delay, the nominee signed and withdrew 1.25 test GNOT. The creator remains the lookup key. The owner field now shows the replacement address.
+
+![Recovered vault](docs/screenshots/recovered.png)
+
+## Onyx receipts
+
+The first vote was cancelled. The second reached quorum at block 1842150. A simulation rejected early finalization. The claim happened at block 1842187, after the 30-block delay. Each hash was checked against its block and transaction result.
+
+| Call | Block | SHA-256 |
+| --- | --- | --- |
+| create | [1842138](https://rpc.onyx.testnets.gno.land/block_results?height=1842138) | `30b92f733be80f2cf5e6dd794334a4b1f08c567f7183d4b5c03b5aa905ffe342` |
+| deposit | [1842139](https://rpc.onyx.testnets.gno.land/block_results?height=1842139) | `a9be62c9d0f16db0af31d8ad17baa34af9b1c5fe79f4ae0d5c595609e9813071` |
+| alice1 | [1842146](https://rpc.onyx.testnets.gno.land/block_results?height=1842146) | `188c8acbe8e8e1c39b4b18af250d02db0a7f2e9b9a55264db3e44279c6389a59` |
+| bo1 | [1842147](https://rpc.onyx.testnets.gno.land/block_results?height=1842147) | `1af37b26e02ee9ba2949f10b01bd88013997f40c77e93dad920bd8f4c8bff415` |
+| cancel | [1842148](https://rpc.onyx.testnets.gno.land/block_results?height=1842148) | `e33dabe8ae2814758565fa6a43c060d33595ce2f968ddb5f4c7b5ee2e5ceae76` |
+| alice2 | [1842149](https://rpc.onyx.testnets.gno.land/block_results?height=1842149) | `c928701f5e7a5fb36ca6804fd43a6f8e3639909bca6d6887bdc054262044683c` |
+| bo2 | [1842150](https://rpc.onyx.testnets.gno.land/block_results?height=1842150) | `8a19a233292f69f596ffe90687c7054878f515901597fb1e69b76de1123f9b09` |
+| claim | [1842187](https://rpc.onyx.testnets.gno.land/block_results?height=1842187) | `81479ea02cc87160c82f42cc27ca24a6d9d15ae9d8b6f172a42810fde8702cb6` |
+| withdraw | [1842188](https://rpc.onyx.testnets.gno.land/block_results?height=1842188) | `ae7e25b776ce0146812bae75ca430e2e4015c7f215d97062870fbf8c0a6507a4` |
 
 ## How it works
 
@@ -108,10 +130,10 @@ The file test credits the realm account and sets transaction funds in the test r
 ```sh
 RPC=https://rpc.onyx.testnets.gno.land:443
 PKG=gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault
-gnokey query -remote "$RPC" -data "${PKG%/*}" vm/qinertpaths
+gnokey query -remote "$RPC" -data "${PKG}:g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm" vm/qrender
 ```
 
-Once enabled, use [gnoweb](https://onyx.testnets.gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault) to call the functions below. Use distinct test accounts funded on Onyx. Keep the creator address as the vault ID, even after ownership changes. Append a colon and that ID to the realm URL to view status. Refresh for remaining blocks.
+Use [gnoweb](https://onyx.testnets.gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault) to call the functions below. Use distinct test accounts funded on Onyx. Keep the creator address as the vault ID, even after ownership changes. Append a colon and that ID to the realm URL to view status. Refresh for remaining blocks.
 
 | Direct call | Who signs and what changes |
 | --- | --- |
