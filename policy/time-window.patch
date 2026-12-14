@@ -1,0 +1,45 @@
+--- a/realm/vault.gno
++++ b/realm/vault.gno
+@@ -8,0 +9 @@
++	"time"
+@@ -12,3 +13,3 @@
+-// Short window for Onyx demonstrations, not suitable for real savings.
+-const delay int64 = 30
+-const lifetime int64 = 1800
++// Review candidate: chain time in seconds, not block counts.
++const delay int64 = 72 * 60 * 60
++const lifetime int64 = 7 * 24 * 60 * 60
+@@ -138 +139 @@
+-	get(id).vote(caller(cur, false), nominee, round, runtime.ChainHeight())
++	get(id).vote(caller(cur, false), nominee, round, time.Now().Unix())
+@@ -149 +150 @@
+-	require(round == v.round && v.expires != 0 && runtime.ChainHeight() >= v.expires, "Not expired")
++	require(round == v.round && v.expires != 0 && time.Now().Unix() >= v.expires, "Not expired")
+@@ -160 +161 @@
+-	get(id).finish(caller(cur, false), round, runtime.ChainHeight())
++	get(id).finish(caller(cur, false), round, time.Now().Unix())
+@@ -171 +172 @@
+-	s := string(v.owner) + "|" + num(v.balance) + "|" + strconv.Itoa(v.threshold) + "|" + num(v.round) + "|" + num(runtime.ChainHeight()) + "|" + string(v.target) + "|" + num(v.unlock) + "|" + num(v.expires)
++	s := string(v.owner) + "|" + num(v.balance) + "|" + strconv.Itoa(v.threshold) + "|" + num(v.round) + "|" + num(time.Now().Unix()) + "|" + string(v.target) + "|" + num(v.unlock) + "|" + num(v.expires)
+@@ -182,3 +183,3 @@
+-		return s + "Use Create with guardian addresses separated by commas and a threshold. Open `:<creator address>` to view a vault. Only deposited ugnot is recoverable. Onyx testnet only."
+-	}
+-	h := runtime.ChainHeight()
++		return s + "Use Create with guardian addresses separated by commas and a threshold. Open `:<creator address>` to view a vault. Only deposited ugnot is recoverable. Review candidate only."
++	}
++	h := time.Now().Unix()
+@@ -193 +194 @@
+-	s += "\n## Recovery round " + num(v.round) + "\n\nBlock " + num(h) + ". "
++	s += "\n## Recovery round " + num(v.round) + "\n\nUnix time " + num(h) + ". "
+@@ -201 +202 @@
+-		return s + "Waiting for approvals until block " + num(v.expires) + "."
++		return s + "Waiting for approvals until Unix time " + num(v.expires) + "."
+@@ -205,4 +206,4 @@
+-		return s + num(v.unlock-h) + " blocks remaining. Refresh to update."
+-	}
+-	return s + "New owner can finalize before block " + num(v.expires) + "."
+-}
++		return s + num(v.unlock-h) + " seconds remaining. Refresh to update."
++	}
++	return s + "New owner can finalize before Unix time " + num(v.expires) + "."
++}

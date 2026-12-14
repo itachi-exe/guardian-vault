@@ -1,0 +1,32 @@
+name: Vault checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install pinned Gno v1.8.1
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/tools" "$RUNNER_TEMP/gno-src"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSL --retry 2 https://github.com/gnolang/gno/releases/download/v1.8.1/gno_linux_amd64 -o gno
+          echo '8fd0cb38dee165891aceeb225c65d97d5ffdb4424109854472f07e45e4175d92  gno' | sha256sum -c -
+          chmod +x gno
+          curl -fsSL --retry 2 https://codeload.github.com/gnolang/gno/tar.gz/296f29ac3a70e2110bdc84c0975aa43625b31132 | tar xz --strip-components=1 -C "$RUNNER_TEMP/gno-src"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          echo "GNOROOT=$RUNNER_TEMP/gno-src" >> "$GITHUB_ENV"
+      - name: Check Onyx source and isolated timing candidate
+        run: |
+          gno lint ./realm
+          gno test -v ./realm
+          bash policy/check.sh
+      - name: Check browser code and transaction shapes
+        run: |
+          for f in web/*.js web/api/*.js; do node --check "$f"; done
+          node --test tests/onyx.test.js

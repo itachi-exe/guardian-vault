@@ -2,7 +2,7 @@
 
 # Guardian Vault
 
-[Try recovery](https://guardian-vault-onyx.vercel.app/#replay) · [Watch the GnoVM recording](https://guardian-vault-onyx.vercel.app/demo.mp4) · [Activation request](https://github.com/gnolang/gno/issues/6628)
+[Create a vault](https://guardian-vault-onyx.vercel.app/#create) · [Manage a vault](https://guardian-vault-onyx.vercel.app/#onyx) · [Try recovery](https://guardian-vault-onyx.vercel.app/#replay) · [Watch the demo](https://guardian-vault-onyx.vercel.app/demo.mp4)
 
 ![Guardian Vault](docs/screenshots/home.png)
 
@@ -14,9 +14,26 @@ Two friends can help you replace a lost key. Neither can withdraw on your behalf
 
 **Onyx status:** the upload succeeded at block 1838333. The [live vault](https://onyx.testnets.gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault:g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm) completed a veto, a second vote, a transfer of control and withdrawal. The test trace is from GnoVM, not public transfers. The short delay is for demonstrations. Do not use real funds.
 
+## Contents
+
+[Setup](#setup) · [Walkthrough](#walk-through-the-vault) · [Receipts](#onyx-receipts) · [Architecture](#how-it-works) · [Tests](#run-the-realm) · [Calls](#inspect-the-deployment) · [Limits](#trust-model-and-limits) · [Roadmap](#roadmap)
+
+## Setup
+
+1. Open **Create a vault**. Enter 2 to 10 distinct guardian addresses, excluding the creator. Choose how many must agree. Review the list before sending it to a wallet. Valid draft addresses stay in the current tab until cleared or closed.
+2. Select **Review in Adena** with an Onyx account or **Use gnoweb**. Pick one signing route. Confirm the network (`onyx-1`), realm, arguments and fees. Never enter private keys on the site.
+3. Find the vault using its creator address. Under **Manage vault**, prepare a deposit in whole ugnot. Only the owner can deposit. On gnoweb, set the attached amount manually and verify it before signing.
+4. Guardians can vote for a replacement address through the same screen. The owner can cancel an active round. The nominee claims after the delay. Refresh the lookup after each transaction, especially if a wallet reports an uncertain result.
+
+![Choose guardians](docs/screenshots/create.png)
+
+**Watch for changes** checks the selected vault every 15 seconds while this view is open. It reports changes in the page and requests browser notifications if supported. A background tab may pause, a closed page cannot alert, and a short-lived change may go unseen. Check the vault directly.
+
+![Prepare a guardian vote](docs/screenshots/manage.png)
+
 ## Walk through the vault
 
-These are desktop captures from the public site. **Recovery demo** steps through a recorded GnoVM test. It never asks for keys or sends transactions. **Onyx lookup** is a separate read-only Onyx lookup. The live signing surface is gnoweb after approval.
+The demo plays back a GnoVM test. It never signs. The separate manager reads Onyx and builds calls for user review. The live rehearsals used `gnokey`; a real Adena approval has not been independently verified.
 
 ### A lost key
 
@@ -80,7 +97,7 @@ The replacement key withdraws the full deposit. The bank check in the file test 
 
 ### Check Onyx independently
 
-Choose **View demo vault** to query the network. Below, the replacement key is still waiting for the delay to end.
+Choose **View demo vault** to query the network. This historical capture shows the first public veto window, not the current interface.
 
 ![Check Onyx independently](docs/screenshots/lookup.png)
 
@@ -106,7 +123,35 @@ The first vote was cancelled. The second reached quorum at block 1842150. A simu
 | claim | [1842187](https://rpc.onyx.testnets.gno.land/block_results?height=1842187) | `81479ea02cc87160c82f42cc27ca24a6d9d15ae9d8b6f172a42810fde8702cb6` |
 | withdraw | [1842188](https://rpc.onyx.testnets.gno.land/block_results?height=1842188) | `ae7e25b776ce0146812bae75ca430e2e4015c7f215d97062870fbf8c0a6507a4` |
 
+### Second rehearsal
+
+[Second vault](https://onyx.testnets.gno.land/r/g154y9qqvjfr4ang7d0hvshgjwutfra04ufvsupm/guardianvault:g1nanq4u5jcmkkcwxpclnyz6gsxm8776aymfhr9x). A different creator deposited 100,000 ugnot. An early simulation failed with `Not ready`. After the veto and fresh quorum the nominee claimed, withdrew the balance and left zero in the vault. Each receipt was checked against the block bytes and its indexed delivery result.
+
+| Call | Block | SHA-256 |
+| --- | --- | --- |
+| create | [1844022](https://rpc.onyx.testnets.gno.land/block_results?height=1844022) | `0d0826cef0d0642cd8e0acf7e1415c28e23060c1e7afaa3417fd170b79c99847` |
+| deposit | [1844023](https://rpc.onyx.testnets.gno.land/block_results?height=1844023) | `5be78b9899ea604b4bfdad9d64099971d6d0c369844ea087655b8718ee94c6f6` |
+| owner1 | [1844024](https://rpc.onyx.testnets.gno.land/block_results?height=1844024) | `79ee54837aa9962c72ba9094aa1a3b63ba277d3804c74f006b355f691cd49588` |
+| bo1 | [1844025](https://rpc.onyx.testnets.gno.land/block_results?height=1844025) | `96d799efad38dba5609ab65344e2a21c7ed51249ec7aa9918ddb604dbe78c2f0` |
+| cancel | [1844026](https://rpc.onyx.testnets.gno.land/block_results?height=1844026) | `9c30909a54cda1509db2c1dac51d2bd4b72dd1fff06c73a320a16bb122a5773c` |
+| owner2 | [1844027](https://rpc.onyx.testnets.gno.land/block_results?height=1844027) | `ea76bef06ca1717a6944f1228ca85b1df6c0fc128913c7651ea0155224f95eec` |
+| bo2 | [1844028](https://rpc.onyx.testnets.gno.land/block_results?height=1844028) | `fe5d391e936acf0f16f53b1743c8db7e35373f6f6d336293171df84901b54657` |
+| claim | [1844072](https://rpc.onyx.testnets.gno.land/block_results?height=1844072) | `51b17e4e200f58812ef6c2e7a6a02b94aa1673041b2d732c0fa840765447c7df` |
+| withdraw | [1844073](https://rpc.onyx.testnets.gno.land/block_results?height=1844073) | `2acb297b626c728b8c4f11528579c79790001224e16d9b24d17cff95926b5b76` |
+
 ## How it works
+
+```mermaid
+flowchart LR
+  U[Browser] -->|Read| A[Vault API]
+  A -->|Query| O[Onyx realm]
+  U -->|Review call| W[Adena or gnoweb]
+  W -->|User signs| O
+  O -->|Rendered state| A
+  A -->|Open tab only| N[Change alerts]
+  T[GnoVM test] -->|Snapshots| D[Offline replay]
+```
+
 
 `realm/vault.gno` holds ownership, balances, votes and heights. `Render` produces a status page for gnoweb. `Snapshot` exports the same state as a compact record. `web/api/vault.js` checks the activation queue and reads the rendered vault from Onyx. No server key is used. Network outages are reported separately from a missing vault.
 
@@ -121,6 +166,8 @@ Use Gno v1.8.1 with GNOROOT pointing at the matching source checkout. From this 
 ```sh
 gno lint ./realm
 gno test -v ./realm
+bash policy/check.sh
+node --test tests/onyx.test.js
 ```
 
 The file test credits the realm account and sets transaction funds in the test runtime. It deposits 1,250,000 ugnot, exercises cancellation and a fresh recovery, then checks the recipient and vault balances with the bank. The unit test covers duplicate guardians, invalid thresholds, stale approvals, an early claim, the wrong claimant, overspending and the old owner losing access.
@@ -154,3 +201,13 @@ A guardian may switch nominees before quorum. An uncooperative guardian cannot r
 * Guardians can collude. If the threshold of guardians agree, they can move the vault. The waiting period and the owner's cancel right are the defense, and they only help if the owner is watching.
 * Guardian identities are public addresses. Anyone can see who the guardians are for a given vault.
 * The owner must pick guardians carefully. Choosing people who know each other and could coordinate against the owner raises risk.
+
+## Roadmap
+
+- [x] Prove veto, recovery and withdrawal twice on Onyx.
+- [x] Add tab-scoped change alerts, transaction review and an isolated timing candidate.
+- [ ] Verify a real Adena signature and rejected prompts with a dedicated test account.
+- [ ] Build and test durable alerts with delivery failure handling.
+- [ ] Independently audit the final contract and timing policy, resolve findings and rehearse the reviewed build before any mainnet decision.
+
+[Security review packet](docs/REVIEW.md) · [Verification workflow](.github/workflows/verify.yml) · [Geist font license](web/LICENSE.txt)

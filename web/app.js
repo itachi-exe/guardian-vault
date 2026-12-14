@@ -62,7 +62,9 @@ for(const line of lines.slice(1)){
  }
  if(line.startsWith('Balance:'))row.textContent='Balance: '+Number(line.split(' ')[1])/1e6+' GNOT';
  result.append(row)
-}}
+}
+Onyx.controls(result,id,d.page);
+}
 const a=document.createElement('a');a.href=realm+':'+id;a.textContent=' Open gnoweb ↗';result.append(a)}else throw Error()
  }catch{if(result.isConnected&&$('#addr').value.trim()===id)result.textContent='Onyx did not respond. Try again or open the recovery demo.'}finally{form.querySelectorAll('button').forEach(b=>b.disabled=false)}}
 function closeMenu(){$('#links').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')}
@@ -110,9 +112,10 @@ function setup(){
   }
   const review=$('#review');form.hidden=true;review.hidden=false;
   // List entries passed the fixed Bech32 alphabet check. Threshold is numeric.
-  review.innerHTML=`<h2>${Number(votes.value)} of ${list.length} votes</h2>${list.map((v,i)=>`<div class="ledger">Guardian ${i+1}<code>${v}</code></div>`).join('')}<p>Sign with your own Onyx account, not a guardian address. Only one vault per creator. Check the addresses and network fee before signing. No funds are deposited by this step.</p><div class="actions"><a class="primary" target="_blank" rel="noopener noreferrer" id="sign">Continue to Onyx ↗</a><button type="button" id="edit">Edit</button></div><p>On Onyx, review Create and choose Execute. After signing, <a href="#onyx">check your vault</a> using the signing address.</p>`;
+  review.innerHTML=`<h2>${Number(votes.value)} of ${list.length} votes</h2>${list.map((v,i)=>`<div class="ledger">Guardian ${i+1}<code>${v}</code></div>`).join('')}<p>Sign with your own Onyx account, not a guardian address. Only one vault per creator. Check the addresses and network fee before signing. No funds are deposited by this step.</p><div class="actions"><a class="primary" target="_blank" rel="noopener noreferrer" id="sign">Use gnoweb ↗</a><button type="button" id="edit">Edit</button></div><p>In gnoweb, review Create and choose Execute. Use one signing route only. After signing, <a href="#onyx">check your vault</a> using the signing address.</p>`;
   $('#sign').href=realm+'$help&'+new URLSearchParams({func:'Create',guardians:list.join(','),threshold:votes.value})+'#func-Create';
-  $('#edit').onclick=()=>{review.hidden=true;form.hidden=false;fields()[0].focus()};$('#sign').focus();
+  const walletPanel=document.createElement('div');review.insertBefore(walletPanel,review.querySelector('.actions'));Onyx.review(walletPanel,Onyx.build('Create',[list.join(','),votes.value]));
+  $('#edit').onclick=()=>{walletPanel.replaceChildren();review.hidden=true;form.hidden=false;fields()[0].focus()};$('#sign').focus();
  };
 }
 let landingEvents;
